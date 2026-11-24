@@ -1,20 +1,20 @@
-//! Safe Rust bindings for writing elephant providers.
+//! Safe Rust bindings for writing relephant providers.
 //!
 //! Implement [`Provider`] and invoke [`export_provider!`] in a `cdylib`
-//! crate. The macro emits the `elephant_provider_v1` C entry point; the
+//! crate. The macro emits the `relephant_provider_v1` C entry point; the
 //! resulting `.so` is indistinguishable from a provider written in C.
 //!
 //! ```ignore
 //! struct Hello;
 //!
-//! impl elephant_sdk::Provider for Hello {
-//!     fn new(_host: elephant_sdk::Host) -> Result<Self, String> { Ok(Hello) }
-//!     fn query(&self, q: &elephant_sdk::Query, out: &mut elephant_sdk::ItemSink) {
-//!         out.push(&elephant_sdk::Item::new("hello", "Hello"));
+//! impl relephant_sdk::Provider for Hello {
+//!     fn new(_host: relephant_sdk::Host) -> Result<Self, String> { Ok(Hello) }
+//!     fn query(&self, q: &relephant_sdk::Query, out: &mut relephant_sdk::ItemSink) {
+//!         out.push(&relephant_sdk::Item::new("hello", "Hello"));
 //!     }
 //! }
 //!
-//! elephant_sdk::export_provider!(Hello, name: "hello", pretty: "Hello");
+//! relephant_sdk::export_provider!(Hello, name: "hello", pretty: "Hello");
 //! ```
 
 pub mod history;
@@ -22,7 +22,7 @@ pub mod history;
 #[doc(hidden)]
 pub mod ffi;
 
-pub use elephant_abi as abi;
+pub use relephant_abi as abi;
 
 use abi::{el_fuzzy_info, el_item, el_str, el_str_list};
 use std::path::{Path, PathBuf};
@@ -390,7 +390,7 @@ pub trait Provider: Send + Sync + Sized + 'static {
 /// calling module, which the server uses to link the provider in statically.
 ///
 /// Unless the calling crate's `builtin` feature is enabled, it also defines
-/// the `elephant_provider_v1` C symbol for loading as a shared object. The
+/// the `relephant_provider_v1` C symbol for loading as a shared object. The
 /// crate must therefore declare a `builtin = []` feature; the server enables
 /// it when building the provider in, so that several built-in providers don't
 /// all define the same C symbol.
@@ -399,14 +399,14 @@ macro_rules! export_provider {
     ($ty:ty, name: $name:literal, pretty: $pretty:literal $(,)?) => {
         #[cfg(not(feature = "builtin"))]
         #[unsafe(no_mangle)]
-        pub extern "C" fn elephant_provider_v1() -> *const $crate::abi::el_provider {
+        pub extern "C" fn relephant_provider_v1() -> *const $crate::abi::el_provider {
             descriptor()
         }
 
         /// This provider's ABI descriptor.
         pub fn descriptor() -> &'static $crate::abi::el_provider {
             static DESCRIPTOR: $crate::abi::el_provider = $crate::abi::el_provider {
-                abi_version: $crate::abi::ELEPHANT_ABI_VERSION,
+                abi_version: $crate::abi::RELEPHANT_ABI_VERSION,
                 struct_size: ::std::mem::size_of::<$crate::abi::el_provider>() as u32,
                 name: concat!($name, "\0").as_ptr().cast(),
                 name_pretty: concat!($pretty, "\0").as_ptr().cast(),

@@ -1,4 +1,4 @@
-//! Wire messages, compatible with elephant's `pkg/pb/*.proto` in both
+//! Wire messages, compatible with Go elephant's `pkg/pb/*.proto` in both
 //! protobuf and JSON encodings (field names match Go's `encoding/json`
 //! output: omitempty, enums as numbers).
 

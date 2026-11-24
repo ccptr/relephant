@@ -1,13 +1,13 @@
 use clap::{Parser, Subcommand};
-use elephant::client::{self, Client, Event};
-use elephant::{config, launch, proto, protocol, provider, server};
+use relephant::client::{self, Client, Event};
+use relephant::{config, launch, proto, protocol, provider, server};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
 
 #[derive(Parser)]
 #[command(
-    name = "elephant",
+    name = "relephant",
     version,
     about = "Data provider service for launchers"
 )]
@@ -18,7 +18,7 @@ struct Cli {
     /// Enable debug logging.
     #[arg(short, long, global = true)]
     debug: bool,
-    /// Socket path (default: $ELEPHANT_SOCKET or $XDG_RUNTIME_DIR/elephant/elephant.sock).
+    /// Socket path (default: $RELEPHANT_SOCKET or $XDG_RUNTIME_DIR/relephant/relephant.sock).
     #[arg(long, global = true)]
     socket: Option<PathBuf>,
     #[command(subcommand)]
@@ -91,7 +91,7 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("elephant: {e}");
+            eprintln!("relephant: {e}");
             ExitCode::FAILURE
         }
     }
@@ -127,7 +127,7 @@ fn serve(socket: &std::path::Path) -> Result<(), String> {
     server.listen(socket).map_err(|e| e.to_string())
 }
 
-fn run_before_load(cfg: &config::ElephantConfig) {
+fn run_before_load(cfg: &config::RelephantConfig) {
     for b in &cfg.before_load {
         loop {
             let out = std::process::Command::new("sh")
@@ -232,12 +232,12 @@ fn run_client(cmd: Cmd, socket: &std::path::Path) -> Result<(), String> {
 }
 
 const SERVICE: &str = "[Unit]
-Description=Elephant
+Description=Relephant
 After=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=elephant
+ExecStart=relephant
 Restart=on-failure
 
 [Install]
@@ -249,10 +249,10 @@ fn service(action: ServiceAction) -> Result<(), String> {
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
         .ok_or("cannot determine config dir")?;
-    let file = base.join("systemd/user/elephant.service");
+    let file = base.join("systemd/user/relephant.service");
     let systemctl = |verb: &str| {
         std::process::Command::new("systemctl")
-            .args(["--user", verb, "elephant.service"])
+            .args(["--user", verb, "relephant.service"])
             .status()
             .map_err(|e| e.to_string())
     };

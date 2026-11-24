@@ -1,10 +1,10 @@
 //! Loading providers (shared objects and built-ins) and calling them through
 //! the C ABI. Both kinds go through the same `el_provider` descriptor.
 
-use crate::config::{self, ElephantConfig};
+use crate::config::{self, RelephantConfig};
 use crate::proto;
 use crate::{fuzzy, launch};
-use elephant_abi::{self as abi, el_str};
+use relephant_abi::{self as abi, el_str};
 use std::collections::HashSet;
 use std::ffi::{CStr, c_void};
 use std::path::{Path, PathBuf};
@@ -344,11 +344,11 @@ pub unsafe fn validate(ptr: *const abi::el_provider, origin: Origin) -> Result<C
         return Err("entry point returned NULL".into());
     }
     let desc: &'static abi::el_provider = unsafe { &*ptr };
-    if desc.abi_version != abi::ELEPHANT_ABI_VERSION {
+    if desc.abi_version != abi::RELEPHANT_ABI_VERSION {
         return Err(format!(
             "ABI version {} (host supports {})",
             desc.abi_version,
-            abi::ELEPHANT_ABI_VERSION
+            abi::RELEPHANT_ABI_VERSION
         ));
     }
     if (desc.struct_size as usize) < std::mem::size_of::<abi::el_provider>() {
@@ -395,7 +395,7 @@ pub fn exports_entry(path: &Path) -> Result<bool, String> {
     let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
     let cache = object::ReadCache::new(file);
     let obj = object::File::parse(&cache).map_err(|e| e.to_string())?;
-    let name = &abi::ELEPHANT_PROVIDER_ENTRY[..abi::ELEPHANT_PROVIDER_ENTRY.len() - 1];
+    let name = &abi::RELEPHANT_PROVIDER_ENTRY[..abi::RELEPHANT_PROVIDER_ENTRY.len() - 1];
     Ok(obj
         .dynamic_symbols()
         .any(|s| s.is_definition() && s.is_global() && s.name_bytes() == Ok(name)))
@@ -405,15 +405,15 @@ pub fn exports_entry(path: &Path) -> Result<bool, String> {
 pub fn open_library(path: &Path) -> Result<Candidate, String> {
     if !exports_entry(path)? {
         return Err(format!(
-            "not an elephant provider (no {} export)",
+            "not a relephant provider (no {} export)",
             String::from_utf8_lossy(
-                &abi::ELEPHANT_PROVIDER_ENTRY[..abi::ELEPHANT_PROVIDER_ENTRY.len() - 1]
+                &abi::RELEPHANT_PROVIDER_ENTRY[..abi::RELEPHANT_PROVIDER_ENTRY.len() - 1]
             )
         ));
     }
     let lib = unsafe { libloading::Library::new(path) }.map_err(|e| e.to_string())?;
     let entry: abi::el_provider_entry_fn = unsafe {
-        *lib.get::<abi::el_provider_entry_fn>(abi::ELEPHANT_PROVIDER_ENTRY)
+        *lib.get::<abi::el_provider_entry_fn>(abi::RELEPHANT_PROVIDER_ENTRY)
             .map_err(|e| e.to_string())?
     };
     let desc = unsafe { entry() };
@@ -424,17 +424,17 @@ pub fn open_library(path: &Path) -> Result<Candidate, String> {
 }
 
 const LIB_DIRS: &[&str] = &[
-    "/usr/lib/elephant",
-    "/usr/lib64/elephant",
-    "/usr/local/lib/elephant",
-    "/usr/local/lib64/elephant",
-    "/lib/elephant",
-    "/lib64/elephant",
+    "/usr/lib/relephant",
+    "/usr/lib64/relephant",
+    "/usr/local/lib/relephant",
+    "/usr/local/lib64/relephant",
+    "/lib/relephant",
+    "/lib64/relephant",
 ];
 
 /// Directories searched for `.so` providers, in priority order.
 pub fn library_dirs() -> Vec<PathBuf> {
-    if let Some(v) = std::env::var_os("ELEPHANT_PROVIDER_DIR").filter(|v| !v.is_empty()) {
+    if let Some(v) = std::env::var_os("RELEPHANT_PROVIDER_DIR").filter(|v| !v.is_empty()) {
         return std::env::split_paths(&v).collect();
     }
     let mut dirs: Vec<PathBuf> = LIB_DIRS.iter().map(PathBuf::from).collect();
@@ -491,7 +491,7 @@ pub fn discover() -> Vec<Candidate> {
             match exports_entry(&path) {
                 Ok(true) => {}
                 Ok(false) => {
-                    log::debug!("{}: not an elephant provider, skipping", path.display());
+                    log::debug!("{}: not a relephant provider, skipping", path.display());
                     continue;
                 }
                 Err(e) => {
@@ -533,7 +533,7 @@ fn hostname() -> String {
 }
 
 /// Apply `ignored_providers`, `provider_hosts` and `available()`.
-pub fn filter(candidates: Vec<Candidate>, cfg: &ElephantConfig) -> Vec<Candidate> {
+pub fn filter(candidates: Vec<Candidate>, cfg: &RelephantConfig) -> Vec<Candidate> {
     let host = hostname();
     candidates
         .into_iter()
@@ -576,7 +576,7 @@ pub fn instantiate(c: Candidate, events: Arc<dyn HostEvents>) -> Option<Provider
         _cache_dir: cache_dir,
     });
     let host = Box::new(abi::el_host {
-        abi_version: abi::ELEPHANT_ABI_VERSION,
+        abi_version: abi::RELEPHANT_ABI_VERSION,
         struct_size: std::mem::size_of::<abi::el_host>() as u32,
         data: (&mut *ctx as *mut HostCtx).cast(),
         config_path: el_str::new(&ctx._config_path),
@@ -627,7 +627,7 @@ impl Provider {
 
 /// Discover, filter and instantiate all providers, creating them in
 /// parallel since some (desktop files) do noticeable I/O on setup.
-pub fn load_all(cfg: &ElephantConfig, events: Arc<dyn HostEvents>) -> Vec<Arc<Provider>> {
+pub fn load_all(cfg: &RelephantConfig, events: Arc<dyn HostEvents>) -> Vec<Arc<Provider>> {
     let candidates = filter(discover(), cfg);
     std::thread::scope(|s| {
         let handles: Vec<_> = candidates

@@ -12,5 +12,5 @@ crate-type = ["cdylib", "rlib"]
 builtin = []
 
 [dependencies]
-elephant-sdk = { version = "0.1.0", path = "../../crates/elephant-sdk" }
+relephant-sdk = { version = "0.1.0", path = "../../crates/relephant-sdk" }
 serde = { version = "1.0.229", features = ["derive"] }

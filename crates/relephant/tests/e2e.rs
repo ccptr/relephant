@@ -4,9 +4,9 @@
 
 mod common;
 
-use elephant::client::{Client, Event};
-use elephant::proto::{self, Item};
-use elephant::protocol::*;
+use relephant::client::{Client, Event};
+use relephant::proto::{self, Item};
+use relephant::protocol::*;
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -48,8 +48,8 @@ fn configure(cmd: &mut Command, root: &Path, provider_dir: &Path) {
         .env("XDG_DATA_DIRS", root.join("sysdata"))
         .env("XDG_CURRENT_DESKTOP", "TestDE")
         .env("PATH", test_path(root))
-        .env("ELEPHANT_PROVIDER_DIR", provider_dir)
-        .env("ELEPHANT_SOCKET", root.join("s.sock"))
+        .env("RELEPHANT_PROVIDER_DIR", provider_dir)
+        .env("RELEPHANT_SOCKET", root.join("s.sock"))
         .env("LANG", "de_DE.UTF-8")
         .env_remove("LC_ALL")
         .env_remove("LC_MESSAGES")
@@ -72,12 +72,12 @@ fn executable(path: &Path, text: &str, mode: u32) {
 fn fixtures(root: &Path) {
     let r = root.display();
     write(
-        &root.join("cfg/elephant/elephant.toml"),
+        &root.join("cfg/relephant/relephant.toml"),
         "auto_detect_launch_prefix = false\n",
     );
-    write(&root.join("cfg/elephant/echo.toml"), "prefix = \"say: \"\n");
+    write(&root.join("cfg/relephant/echo.toml"), "prefix = \"say: \"\n");
     write(
-        &root.join("cfg/elephant/desktopapplications.toml"),
+        &root.join("cfg/relephant/desktopapplications.toml"),
         "show_actions = true\n[aliases]\nmk = \"marker.desktop\"\n",
     );
     std::fs::create_dir_all(root.join("work")).unwrap();
@@ -494,7 +494,7 @@ fn desktop(s: &Server) {
     assert!(first.state.contains(&"pinned".into()) && first.actions.contains(&"unpin".into()));
     assert!(
         s.root
-            .join("cache/elephant/desktopapplications_pinned.json")
+            .join("cache/relephant/desktopapplications_pinned.json")
             .exists()
     );
 
@@ -608,7 +608,7 @@ fn scenario(s: &Server, builtin: bool) {
 fn shared_object_providers() {
     let a = common::artifacts();
     let s = start(
-        Path::new(env!("CARGO_BIN_EXE_elephant")),
+        Path::new(env!("CARGO_BIN_EXE_relephant")),
         &a.providers,
         "so",
     );

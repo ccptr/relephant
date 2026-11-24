@@ -1,7 +1,7 @@
 //! Process launching shared by all providers (`el_host.spawn`): launch
 //! prefix detection, terminal wrapping, detaching.
 
-use crate::config::ElephantConfig;
+use crate::config::RelephantConfig;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -17,7 +17,7 @@ pub struct Launcher {
 
 static LAUNCHER: OnceLock<Launcher> = OnceLock::new();
 
-pub fn init(cfg: &ElephantConfig) {
+pub fn init(cfg: &RelephantConfig) {
     let _ = LAUNCHER.set(Launcher {
         prefix: detect_prefix(cfg),
         terminal: detect_terminal(cfg),
@@ -44,7 +44,7 @@ pub fn which(bin: &str) -> Option<PathBuf> {
     })
 }
 
-fn detect_prefix(cfg: &ElephantConfig) -> String {
+fn detect_prefix(cfg: &RelephantConfig) -> String {
     if !cfg.launch_prefix.is_empty() {
         return cfg.launch_prefix.clone();
     }
@@ -112,7 +112,7 @@ const TERMINALS: &[&str] = &[
     "xterm",
 ];
 
-fn detect_terminal(cfg: &ElephantConfig) -> String {
+fn detect_terminal(cfg: &RelephantConfig) -> String {
     if !cfg.terminal_cmd.is_empty() {
         return cfg.terminal_cmd.clone();
     }

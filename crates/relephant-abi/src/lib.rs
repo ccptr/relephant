@@ -1,15 +1,15 @@
-//! Raw `#[repr(C)]` mirror of `include/elephant/provider.h`.
+//! Raw `#[repr(C)]` mirror of `include/relephant/provider.h`.
 //!
 //! This crate has no logic. The header is the source of truth; see it for
 //! the lifecycle, threading and memory contracts. Layout is checked against
-//! a C compiler in the `elephant` crate's tests.
+//! a C compiler in the `relephant` crate's tests.
 
 #![allow(non_camel_case_types)]
 
 use std::ffi::{c_char, c_void};
 
-pub const ELEPHANT_ABI_VERSION: u32 = 1;
-pub const ELEPHANT_PROVIDER_ENTRY: &[u8] = b"elephant_provider_v1\0";
+pub const RELEPHANT_ABI_VERSION: u32 = 1;
+pub const RELEPHANT_PROVIDER_ENTRY: &[u8] = b"relephant_provider_v1\0";
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]

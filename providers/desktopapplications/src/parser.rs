@@ -417,7 +417,7 @@ fn split_exec(exec: &str) -> Vec<String> {
 }
 
 /// Turn an Exec value into a shell command line: drop file/URL field codes
-/// (elephant launches apps without arguments), expand `%i %c %k`, and quote
+/// (relephant launches apps without arguments), expand `%i %c %k`, and quote
 /// each argument so `sh -c` sees exactly the arguments the spec intends.
 pub fn expand_exec(exec: &str, icon: &str, name: &str, source: &Path) -> String {
     let mut out: Vec<String> = Vec::new();

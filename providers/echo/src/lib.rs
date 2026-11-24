@@ -2,7 +2,7 @@
 //! query (+ host fuzzy matching), activate, state, notify_updated, config,
 //! and error/panic handling.
 
-use elephant_sdk::{
+use relephant_sdk::{
     ActivateError, Activation, FuzzyInfo, Host, Item, ItemSink, Provider, Query, State,
 };
 use serde::Deserialize;
@@ -115,4 +115,4 @@ impl Provider for Echo {
     }
 }
 
-elephant_sdk::export_provider!(Echo, name: "echo", pretty: "Echo");
+relephant_sdk::export_provider!(Echo, name: "echo", pretty: "Echo");

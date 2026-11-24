@@ -1,11 +1,11 @@
 [package]
-name = "elephant-sdk"
+name = "relephant-sdk"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-elephant-abi = { version = "0.1.0", path = "../elephant-abi" }
+relephant-abi = { version = "0.1.0", path = "../relephant-abi" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 toml = "1.2.2"

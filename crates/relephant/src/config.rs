@@ -1,4 +1,4 @@
-//! Global configuration (`elephant.toml`) and XDG directory lookup.
+//! Global configuration (`relephant.toml`) and XDG directory lookup.
 
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -15,7 +15,7 @@ pub struct BeforeLoad {
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(default)]
-pub struct ElephantConfig {
+pub struct RelephantConfig {
     /// Providers will only be loaded on the listed hosts. Empty = all.
     pub provider_hosts: HashMap<String, Vec<String>>,
     /// Detect uwsm, app2unit, niri or systemd-run as launch prefix.
@@ -32,9 +32,9 @@ pub struct ElephantConfig {
     pub before_load: Vec<BeforeLoad>,
 }
 
-impl Default for ElephantConfig {
+impl Default for RelephantConfig {
     fn default() -> Self {
-        ElephantConfig {
+        RelephantConfig {
             provider_hosts: HashMap::new(),
             auto_detect_launch_prefix: true,
             launch_prefix: String::new(),
@@ -63,20 +63,20 @@ fn home() -> PathBuf {
     env_path("HOME").unwrap_or_else(|| PathBuf::from("/"))
 }
 
-/// Existing elephant config dirs, most specific first.
+/// Existing relephant config dirs, most specific first.
 pub fn config_dirs() -> Vec<PathBuf> {
     if let Some(d) = EXPLICIT_DIR.get() {
         return vec![d.clone()];
     }
     let mut out = Vec::new();
     let user = env_path("XDG_CONFIG_HOME").unwrap_or_else(|| home().join(".config"));
-    out.push(user.join("elephant"));
+    out.push(user.join("relephant"));
     let sys = std::env::var("XDG_CONFIG_DIRS")
         .ok()
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "/etc/xdg".into());
     for d in sys.split(':').filter(|d| !d.is_empty()) {
-        out.push(Path::new(d).join("elephant"));
+        out.push(Path::new(d).join("relephant"));
     }
     out.retain(|d| d.is_dir());
     out
@@ -85,7 +85,7 @@ pub fn config_dirs() -> Vec<PathBuf> {
 pub fn cache_dir() -> PathBuf {
     env_path("XDG_CACHE_HOME")
         .unwrap_or_else(|| home().join(".cache"))
-        .join("elephant")
+        .join("relephant")
 }
 
 /// First `<dir>/<name>.toml` across [`config_dirs`].
@@ -96,18 +96,18 @@ pub fn provider_config(name: &str) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
-pub fn load() -> ElephantConfig {
-    let Some(path) = provider_config("elephant") else {
-        return ElephantConfig::default();
+pub fn load() -> RelephantConfig {
+    let Some(path) = provider_config("relephant") else {
+        return RelephantConfig::default();
     };
     match std::fs::read_to_string(&path)
         .map_err(|e| e.to_string())
-        .and_then(|s| toml::from_str::<ElephantConfig>(&s).map_err(|e| e.to_string()))
+        .and_then(|s| toml::from_str::<RelephantConfig>(&s).map_err(|e| e.to_string()))
     {
         Ok(c) => c,
         Err(e) => {
             log::error!("config {}: {e}", path.display());
-            ElephantConfig::default()
+            RelephantConfig::default()
         }
     }
 }

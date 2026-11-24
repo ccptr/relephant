@@ -1,4 +1,4 @@
-# Build & install elephant and its providers.
+# Build & install relephant and its providers.
 #
 #   make                                    # server + all providers as .so
 #   make FEATURES=builtin-desktopapplications   # link desktop apps into the server
@@ -18,14 +18,14 @@ CARGO    ?= cargo
 
 TARGET    = target/$(if $(filter dev,$(PROFILE)),debug,$(PROFILE))
 PROVIDERS = desktopapplications runner echo ticker
-LIBDIR    = $(DESTDIR)$(PREFIX)/lib/elephant
+LIBDIR    = $(DESTDIR)$(PREFIX)/lib/relephant
 
 PROFILE_FLAG = $(if $(filter release,$(PROFILE)),--release,--profile $(PROFILE))
 
 all: server providers
 
 server:
-	$(CARGO) build $(PROFILE_FLAG) -p elephant $(if $(FEATURES),--features "$(FEATURES)")
+	$(CARGO) build $(PROFILE_FLAG) -p relephant $(if $(FEATURES),--features "$(FEATURES)")
 
 providers: server
 	$(CARGO) build $(PROFILE_FLAG) $(foreach p,$(PROVIDERS),-p $(p))
@@ -35,8 +35,8 @@ test:
 	$(CARGO) test --workspace
 
 install: all
-	install -Dm755 $(TARGET)/elephant $(DESTDIR)$(PREFIX)/bin/elephant
-	install -Dm644 include/elephant/provider.h $(DESTDIR)$(PREFIX)/include/elephant/provider.h
+	install -Dm755 $(TARGET)/relephant $(DESTDIR)$(PREFIX)/bin/relephant
+	install -Dm644 include/relephant/provider.h $(DESTDIR)$(PREFIX)/include/relephant/provider.h
 	install -Dm755 $(TARGET)/libdesktopapplications.so $(LIBDIR)/desktopapplications.so
 	install -Dm755 $(TARGET)/librunner.so $(LIBDIR)/runner.so
 

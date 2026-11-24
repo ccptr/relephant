@@ -1,5 +1,5 @@
 /*
- * hello-c: a provider written in plain C against include/elephant/provider.h,
+ * hello-c: a provider written in plain C against include/relephant/provider.h,
  * with no Rust involved. Exercises: available(), create/destroy with
  * per-instance state, icon(), host fuzzy matching with highlight positions,
  * sink cancellation, activate() status codes, host logging, notify_updated,
@@ -7,7 +7,7 @@
  *
  *   cc -shared -fPIC -fvisibility=hidden -I../../include hello.c -o hello_c.so
  */
-#include <elephant/provider.h>
+#include <relephant/provider.h>
 
 #include <stdatomic.h>
 #include <stdio.h>
@@ -32,7 +32,7 @@ static bool hello_available(void) {
 }
 
 static void *hello_create(const el_host *host) {
-    if (host->abi_version != ELEPHANT_ABI_VERSION || host->struct_size < sizeof(el_host))
+    if (host->abi_version != RELEPHANT_ABI_VERSION || host->struct_size < sizeof(el_host))
         return NULL;
     hello *h = calloc(1, sizeof *h);
     if (!h)
@@ -128,7 +128,7 @@ static void hello_state(void *self, el_str provider, el_state_sink *sink) {
 }
 
 static const el_provider descriptor = {
-    .abi_version = ELEPHANT_ABI_VERSION,
+    .abi_version = RELEPHANT_ABI_VERSION,
     .struct_size = sizeof(el_provider),
     .name = "hello_c",
     .name_pretty = "Hello (C)",
@@ -142,6 +142,6 @@ static const el_provider descriptor = {
     .state = hello_state,
 };
 
-ELEPHANT_EXPORT_PROVIDER(hello_c) {
+RELEPHANT_EXPORT_PROVIDER(hello_c) {
     return &descriptor;
 }

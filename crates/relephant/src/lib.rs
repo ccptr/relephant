@@ -1,6 +1,6 @@
-//! elephant: a data provider service for launchers.
+//! relephant: a data provider service for launchers.
 //!
-//! Providers are loaded through the C ABI in `include/elephant/provider.h`,
+//! Providers are loaded through the C ABI in `include/relephant/provider.h`,
 //! either from shared objects or linked in at build time (see [`builtin`]).
 
 pub mod builtin;

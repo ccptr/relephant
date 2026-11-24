@@ -27,15 +27,15 @@ pub const RESP_STATUS_DONE: u8 = 253;
 pub const RESP_QUERY_NO_RESULTS: u8 = 254;
 pub const RESP_QUERY_DONE: u8 = 255;
 
-/// Default socket: `$XDG_RUNTIME_DIR/elephant/elephant.sock`.
+/// Default socket: `$XDG_RUNTIME_DIR/relephant/relephant.sock`.
 pub fn socket_path() -> PathBuf {
-    if let Some(p) = std::env::var_os("ELEPHANT_SOCKET") {
+    if let Some(p) = std::env::var_os("RELEPHANT_SOCKET") {
         return PathBuf::from(p);
     }
     let base = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join("elephant").join("elephant.sock")
+    base.join("relephant").join("relephant.sock")
 }
 
 pub fn encode<M>(format: u8, msg: &M) -> Vec<u8>

@@ -1,5 +1,5 @@
 [package]
-name = "elephant-abi"
+name = "relephant-abi"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -2,7 +2,7 @@
 //! thread (stopped on destroy), async item pushes to the querying
 //! connection, polling subscriptions, and host-side process spawning.
 
-use elephant_sdk::{
+use relephant_sdk::{
     ActivateError, Activation, Host, Item, ItemSink, Provider, Query, Spawn, State,
 };
 use std::sync::Arc;
@@ -94,4 +94,4 @@ impl Drop for Ticker {
     }
 }
 
-elephant_sdk::export_provider!(Ticker, name: "ticker", pretty: "Ticker");
+relephant_sdk::export_provider!(Ticker, name: "ticker", pretty: "Ticker");

@@ -49,10 +49,10 @@ pub unsafe extern "C" fn create<P: Provider>(host: *const abi::el_host) -> *mut 
         return std::ptr::null_mut();
     }
     let h = unsafe { &*host };
-    if h.abi_version != abi::ELEPHANT_ABI_VERSION
+    if h.abi_version != abi::RELEPHANT_ABI_VERSION
         || (h.struct_size as usize) < std::mem::size_of::<abi::el_host>()
     {
-        eprintln!("elephant-sdk: incompatible host ABI {}", h.abi_version);
+        eprintln!("relephant-sdk: incompatible host ABI {}", h.abi_version);
         return std::ptr::null_mut();
     }
     let host = unsafe { Host::from_raw(host) };

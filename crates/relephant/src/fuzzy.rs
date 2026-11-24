@@ -15,7 +15,7 @@ thread_local! {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FuzzyMatch {
-    /// Raw match score minus the start offset, as elephant's Go host did.
+    /// Raw match score minus the start offset, as Go elephant's host did.
     pub score: i32,
     pub start: i32,
     /// Matched char indices, ascending.

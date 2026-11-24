@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
 /// Added by the server to items carrying the history state (see
-/// `elephant_sdk::history`); the provider handles the activation.
+/// `relephant_sdk::history`); the provider handles the activation.
 const ACTION_ERASE_HISTORY: &str = "erase_history";
 const STATE_HISTORY: &str = "history";
 

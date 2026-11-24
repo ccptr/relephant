@@ -1,5 +1,5 @@
 //! Usage history used to boost frequently/recently activated items.
-//! Port of elephant's `pkg/common/history`, persisted as JSON.
+//! Port of Go elephant's `pkg/common/history`, persisted as JSON.
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -139,7 +139,7 @@ mod tests {
     use super::*;
 
     fn tmp(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("elephant-sdk-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("relephant-sdk-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         dir.join(name)
     }

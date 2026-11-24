@@ -1,11 +1,11 @@
 [package]
-name = "elephant"
+name = "relephant"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "elephant"
+name = "relephant"
 path = "src/main.rs"
 
 [lib]
@@ -13,7 +13,7 @@ path = "src/lib.rs"
 
 [dependencies]
 clap = { version = "4.6.9", features = ["derive"] }
-elephant-abi = { version = "0.1.0", path = "../elephant-abi" }
+relephant-abi = { version = "0.1.0", path = "../relephant-abi" }
 env_logger = "0.11.12"
 libc = "0.2.191"
 libloading = "0.9.1"

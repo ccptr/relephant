@@ -3,9 +3,9 @@
 
 mod common;
 
-use elephant::proto;
-use elephant::provider::{self, HostEvents, Origin};
-use elephant_abi as abi;
+use relephant::proto;
+use relephant::provider::{self, HostEvents, Origin};
+use relephant_abi as abi;
 use std::mem::{offset_of, size_of};
 use std::process::Command;
 use std::sync::atomic::AtomicBool;
@@ -17,7 +17,7 @@ use std::sync::{Arc, Mutex};
 fn header_layout_matches_rust() {
     macro_rules! layout {
         ($( $c:ident / $r:ty { $($cf:ident / $rf:ident),* } )*) => {{
-            let mut c = String::from("#include <elephant/provider.h>\n#include <stdio.h>\nint main(void){\n");
+            let mut c = String::from("#include <relephant/provider.h>\n#include <stdio.h>\nint main(void){\n");
             let mut rust = Vec::new();
             $(
                 c.push_str(&format!("printf(\"{0} %zu\\n\", sizeof({0}));\n", stringify!($c)));
@@ -84,8 +84,8 @@ fn header_layout_matches_rust() {
     assert_eq!(c_lines, rust);
 
     // Constants.
-    let consts = "#include <elephant/provider.h>\n#include <stdio.h>\nint main(void){printf(\"%u %u %u %u %u %s\\n\", \
-        ELEPHANT_ABI_VERSION, EL_SPAWN_TERMINAL, EL_SPAWN_NO_PREFIX, EL_SPAWN_WAIT, EL_ERR_PANIC, ELEPHANT_PROVIDER_ENTRY);}\n";
+    let consts = "#include <relephant/provider.h>\n#include <stdio.h>\nint main(void){printf(\"%u %u %u %u %u %s\\n\", \
+        RELEPHANT_ABI_VERSION, EL_SPAWN_TERMINAL, EL_SPAWN_NO_PREFIX, EL_SPAWN_WAIT, EL_ERR_PANIC, RELEPHANT_PROVIDER_ENTRY);}\n";
     std::fs::write(dir.join("c.c"), consts).unwrap();
     assert!(
         Command::new("cc")
@@ -100,14 +100,14 @@ fn header_layout_matches_rust() {
     );
     let out = String::from_utf8(Command::new(dir.join("c")).output().unwrap().stdout).unwrap();
     let entry = std::str::from_utf8(
-        &abi::ELEPHANT_PROVIDER_ENTRY[..abi::ELEPHANT_PROVIDER_ENTRY.len() - 1],
+        &abi::RELEPHANT_PROVIDER_ENTRY[..abi::RELEPHANT_PROVIDER_ENTRY.len() - 1],
     )
     .unwrap();
     assert_eq!(
         out.trim(),
         format!(
             "{} {} {} {} {} {entry}",
-            abi::ELEPHANT_ABI_VERSION,
+            abi::RELEPHANT_ABI_VERSION,
             abi::EL_SPAWN_TERMINAL,
             abi::EL_SPAWN_NO_PREFIX,
             abi::EL_SPAWN_WAIT,
@@ -179,7 +179,7 @@ fn lifecycle_through_the_abi() {
     );
     let p = provider::instantiate(c, rec.clone()).unwrap();
     assert!(p.hidden);
-    assert_eq!(p.host().abi_version, abi::ELEPHANT_ABI_VERSION);
+    assert_eq!(p.host().abi_version, abi::RELEPHANT_ABI_VERSION);
     let items = p.query("q", false, true, 42, &never);
     assert_eq!(items[0].identifier, "tick");
     assert_eq!(items[0].provider, "ticker");
@@ -264,7 +264,7 @@ fn rejects_bad_descriptors() {
         0
     }
     let good = || abi::el_provider {
-        abi_version: abi::ELEPHANT_ABI_VERSION,
+        abi_version: abi::RELEPHANT_ABI_VERSION,
         struct_size: size_of::<abi::el_provider>() as u32,
         name: c"good".as_ptr(),
         name_pretty: std::ptr::null(),
@@ -348,7 +348,7 @@ fn foreign_libraries_are_not_loaded() {
 
     assert_eq!(provider::exports_entry(&lib), Ok(false));
     let err = provider::open_library(&lib).err().unwrap();
-    assert!(err.contains("not an elephant provider"), "{err}");
+    assert!(err.contains("not a relephant provider"), "{err}");
     assert!(!marker.exists(), "constructor of a foreign library ran");
 
     // Not an ELF file at all.

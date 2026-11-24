@@ -6,8 +6,8 @@
 
 pub mod parser;
 
-use elephant_sdk::history::{self, History};
-use elephant_sdk::{
+use relephant_sdk::history::{self, History};
+use relephant_sdk::{
     ActivateError, Activation, FuzzyInfo, Host, Item, ItemSink, Provider, Query, Spawn,
 };
 use notify::Watcher;
@@ -250,7 +250,7 @@ impl DesktopApplications {
         query: &str,
         e: &Entry,
         exact: bool,
-    ) -> Option<(String, i32, elephant_sdk::Match)> {
+    ) -> Option<(String, i32, relephant_sdk::Match)> {
         let keywords;
         let fields: Vec<&str> = if self.config.only_search_title {
             vec![&e.name]
@@ -265,7 +265,7 @@ impl DesktopApplications {
                 &e.comment,
             ]
         };
-        let mut best: Option<(usize, elephant_sdk::Match)> = None;
+        let mut best: Option<(usize, relephant_sdk::Match)> = None;
         for (i, f) in fields.iter().enumerate() {
             if let Some(m) = self.host.fuzzy_match(query, f, exact)
                 && m.score > best.as_ref().map_or(0, |(_, b)| b.score)
@@ -396,7 +396,7 @@ impl DesktopApplications {
                     return;
                 };
                 let tmp =
-                    std::env::temp_dir().join(format!("elephant-edit-{}", id.to_string_lossy()));
+                    std::env::temp_dir().join(format!("relephant-edit-{}", id.to_string_lossy()));
                 if std::fs::write(&tmp, &original).is_err() {
                     host.error("edit: cannot write temp file");
                     return;
@@ -740,4 +740,4 @@ impl Provider for DesktopApplications {
     }
 }
 
-elephant_sdk::export_provider!(DesktopApplications, name: "desktopapplications", pretty: "Desktop Applications");
+relephant_sdk::export_provider!(DesktopApplications, name: "desktopapplications", pretty: "Desktop Applications");

@@ -4,8 +4,8 @@
 //! When a single-provider query matches nothing, a "generic" item offers to
 //! run the query itself as a shell command.
 
-use elephant_sdk::history::{self, History};
-use elephant_sdk::{
+use relephant_sdk::history::{self, History};
+use relephant_sdk::{
     ActivateError, Activation, FuzzyInfo, Host, Item, ItemSink, Provider, Query, Spawn,
 };
 use md5::{Digest, Md5};
@@ -297,7 +297,7 @@ impl Provider for Runner {
     }
 }
 
-elephant_sdk::export_provider!(Runner, name: "runner", pretty: "Runner");
+relephant_sdk::export_provider!(Runner, name: "runner", pretty: "Runner");
 
 #[cfg(test)]
 mod tests {

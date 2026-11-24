@@ -1,9 +1,9 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/elephant-abi",
-    "crates/elephant-sdk",
-    "crates/elephant",
+    "crates/relephant-abi",
+    "crates/relephant-sdk",
+    "crates/relephant",
     "providers/desktopapplications",
     "providers/runner",
     "providers/echo",
@@ -19,5 +19,5 @@ license = "GPL-3.0-only"
 lto = "fat"
 codegen-units = 1
 strip = "symbols"
-# Keep panic = "unwind": elephant-sdk catches provider panics at the FFI
+# Keep panic = "unwind": relephant-sdk catches provider panics at the FFI
 # boundary, so abort would let one provider take the whole server down.

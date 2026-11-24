@@ -62,7 +62,7 @@ pub fn artifacts() -> &'static Artifacts {
                 "build",
                 "-q",
                 "-p",
-                "elephant",
+                "relephant",
                 "--features",
                 "builtin-all",
                 "--target-dir",
@@ -100,7 +100,7 @@ pub fn artifacts() -> &'static Artifacts {
 
         Artifacts {
             providers,
-            builtin_server: target.join("debug/elephant"),
+            builtin_server: target.join("debug/relephant"),
         }
     })
 }

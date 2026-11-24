@@ -1,9 +1,9 @@
 /*
- * elephant provider ABI, version 1.
+ * relephant provider ABI, version 1.
  *
  * A provider is a shared object (.so) that exports a single symbol:
  *
- *     const el_provider *elephant_provider_v1(void);
+ *     const el_provider *relephant_provider_v1(void);
  *
  * The returned descriptor must stay valid for as long as the library is
  * loaded (in practice: return a pointer to a static). The server never
@@ -12,7 +12,7 @@
  * ---------------------------------------------------------------------------
  * Lifecycle
  * ---------------------------------------------------------------------------
- *   1. dlopen() + elephant_provider_v1()   -> descriptor
+ *   1. dlopen() + relephant_provider_v1()   -> descriptor
  *   2. descriptor->available()             (optional; false = skip provider)
  *   3. descriptor->create(host)            -> instance (NULL = failed, skip)
  *   4. descriptor->icon(instance), ->hidden(instance)   read once, cached
@@ -46,8 +46,8 @@
  *   - Strings returned by icon() must stay valid until destroy().
  *   - el_host itself and the strings in it stay valid until destroy().
  */
-#ifndef ELEPHANT_PROVIDER_H
-#define ELEPHANT_PROVIDER_H
+#ifndef RELEPHANT_PROVIDER_H
+#define RELEPHANT_PROVIDER_H
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -58,10 +58,10 @@
 extern "C" {
 #endif
 
-#define ELEPHANT_ABI_VERSION 1u
+#define RELEPHANT_ABI_VERSION 1u
 
 /* Name of the entry point symbol, for hosts using dlsym(). */
-#define ELEPHANT_PROVIDER_ENTRY "elephant_provider_v1"
+#define RELEPHANT_PROVIDER_ENTRY "relephant_provider_v1"
 
 /* ------------------------------------------------------------------------ */
 /* Basic types                                                              */
@@ -157,14 +157,14 @@ typedef struct el_spawn {
 } el_spawn;
 
 typedef struct el_host {
-    uint32_t abi_version;   /* ELEPHANT_ABI_VERSION the host implements */
+    uint32_t abi_version;   /* RELEPHANT_ABI_VERSION the host implements */
     uint32_t struct_size;   /* sizeof(el_host) as compiled into the host */
     void *data;             /* opaque, pass as first argument below */
 
     /* Provider-specific paths. config_path is empty if the user has no
      * config file for this provider. cache_dir exists and is writable. */
-    el_str config_path;     /* e.g. ~/.config/elephant/<name>.toml */
-    el_str cache_dir;       /* e.g. ~/.cache/elephant */
+    el_str config_path;     /* e.g. ~/.config/relephant/<name>.toml */
+    el_str cache_dir;       /* e.g. ~/.cache/relephant */
 
     void (*log)(void *data, el_log_level level, el_str message);
 
@@ -239,7 +239,7 @@ typedef enum el_status {
 } el_status;
 
 typedef struct el_provider {
-    uint32_t abi_version;   /* must be ELEPHANT_ABI_VERSION */
+    uint32_t abi_version;   /* must be RELEPHANT_ABI_VERSION */
     uint32_t struct_size;   /* sizeof(el_provider) */
 
     const char *name;       /* NUL-terminated, static, e.g. "files" */
@@ -273,23 +273,23 @@ typedef const el_provider *(*el_provider_entry_fn)(void);
 /*
  * Define the entry point. Use it once per provider:
  *
- *     ELEPHANT_EXPORT_PROVIDER(files) { return &descriptor; }
+ *     RELEPHANT_EXPORT_PROVIDER(files) { return &descriptor; }
  *
- * By default this defines the exported `elephant_provider_v1` symbol for
- * loading as a shared object. Compiled with -DELEPHANT_BUILTIN it instead
- * defines `elephant_builtin_<id>`, so several providers can be linked
+ * By default this defines the exported `relephant_provider_v1` symbol for
+ * loading as a shared object. Compiled with -DRELEPHANT_BUILTIN it instead
+ * defines `relephant_builtin_<id>`, so several providers can be linked
  * statically into the server binary without symbol clashes.
  */
-#ifdef ELEPHANT_BUILTIN
-#define ELEPHANT_EXPORT_PROVIDER(id) \
-    const el_provider *elephant_builtin_##id(void)
+#ifdef RELEPHANT_BUILTIN
+#define RELEPHANT_EXPORT_PROVIDER(id) \
+    const el_provider *relephant_builtin_##id(void)
 #else
-#define ELEPHANT_EXPORT_PROVIDER(id) \
-    __attribute__((visibility("default"))) const el_provider *elephant_provider_v1(void)
+#define RELEPHANT_EXPORT_PROVIDER(id) \
+    __attribute__((visibility("default"))) const el_provider *relephant_provider_v1(void)
 #endif
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* ELEPHANT_PROVIDER_H */
+#endif /* RELEPHANT_PROVIDER_H */

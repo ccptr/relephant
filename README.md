@@ -1,22 +1,36 @@
-# elephant (Rust)
+# relephant
 
 A Rust rewrite of [elephant](https://github.com/abenz1267/elephant), the data
 provider service behind launchers like walker. Providers plug in through a
-**native C ABI** (`include/elephant/provider.h`). They can be written in any
+**native C ABI** (`include/relephant/provider.h`). They can be written in any
 language that can export a C function, and they're either loaded from shared
 objects or **linked into the server binary**.
 
 The socket protocol is unchanged: the same framing, and the same protobuf and
-JSON messages (`proto/`). Existing clients keep working. The Go `elephant`
-CLI has been checked against this server for `query`, `state` and `activate`.
+JSON messages (`proto/`). Existing clients keep working when pointed at
+relephant's socket. The Go `elephant` CLI has been checked against this server
+for `query`, `state` and `activate`.
+
+relephant uses its own names throughout, so it can be installed next to Go
+elephant: the binary is `relephant`, the socket
+`$XDG_RUNTIME_DIR/relephant/relephant.sock`, the config dir
+`~/.config/relephant`, the cache dir `~/.cache/relephant`, providers live in
+`/usr/lib/relephant`, and environment variables start with `RELEPHANT_`.
+Coming from Go elephant (or an earlier build of this project, which used the
+elephant names), move `~/.config/elephant` to `~/.config/relephant`
+(`elephant.toml` becomes `relephant.toml`) and `~/.cache/elephant` to
+`~/.cache/relephant`, and point clients at the new socket (rwalker looks
+for relephant first on its own). Out-of-tree providers must be rebuilt
+against `relephant/provider.h`: the entry symbol is now
+`relephant_provider_v1`.
 
 ## Layout
 
 ```
-include/elephant/provider.h   the ABI: the only thing a provider needs
-crates/elephant-abi           #[repr(C)] mirror of the header (layout-tested against cc)
-crates/elephant-sdk           safe Rust provider API + export_provider! + usage history
-crates/elephant               server, CLI client, provider loader
+include/relephant/provider.h   the ABI: the only thing a provider needs
+crates/relephant-abi           #[repr(C)] mirror of the header (layout-tested against cc)
+crates/relephant-sdk           safe Rust provider API + export_provider! + usage history
+crates/relephant               server, CLI client, provider loader
 providers/desktopapplications .desktop entries (port of the Go provider)
 providers/runner              executables in $PATH (port of the Go provider)
 providers/echo                test provider (Rust): query/state/activate/notify/config/panics
@@ -29,53 +43,53 @@ providers/hello-c             test provider (plain C, no Rust involved)
 ```sh
 make                       # server + provider .so files (release)
 make test                  # unit, ABI-layout, in-process and end-to-end tests
-make install PREFIX=/usr   # bin/elephant, lib/elephant/{desktopapplications,runner}.so, include/
+make install PREFIX=/usr   # bin/relephant, lib/relephant/{desktopapplications,runner}.so, include/
 ```
 
 With cargo directly: `cargo build --workspace`, `cargo test --workspace`.
 
 ### Built-in providers
 
-Enable them with cargo features on the `elephant` crate:
+Enable them with cargo features on the `relephant` crate:
 
 ```sh
-cargo build --release -p elephant --features builtin-desktopapplications,builtin-runner
-cargo build --release -p elephant --features builtin-all   # incl. test providers and hello-c
+cargo build --release -p relephant --features builtin-desktopapplications,builtin-runner
+cargo build --release -p relephant --features builtin-all   # incl. test providers and hello-c
 ```
 
 A built-in provider goes through exactly the same `el_provider` descriptor as
 a loaded one. If a `.so` of the same name is also found, the built-in wins.
-`elephant listproviders` shows where each provider came from.
+`relephant listproviders` shows where each provider came from.
 
 Build the server and the `.so` files in **separate** cargo invocations (the
 Makefile does). Cargo unifies features, so `cargo build --workspace
---features elephant/builtin-echo` would also build `libecho.so` with
+--features relephant/builtin-echo` would also build `libecho.so` with
 `builtin` on, and that strips its C entry point.
 
 ## Running
 
 ```sh
-elephant                               # serve on $XDG_RUNTIME_DIR/elephant/elephant.sock
-elephant query 'desktopapplications;fire;10[;exact]' [--json] [--async]
-elephant activate 'desktopapplications;firefox.desktop;start;fire;'
-elephant state desktopapplications [--json]
-elephant subscribe desktopapplications [--interval MS] [--query Q]
-elephant menu <name>
-elephant listproviders
-elephant service enable|disable
+relephant                               # serve on $XDG_RUNTIME_DIR/relephant/relephant.sock
+relephant query 'desktopapplications;fire;10[;exact]' [--json] [--async]
+relephant activate 'desktopapplications;firefox.desktop;start;fire;'
+relephant state desktopapplications [--json]
+relephant subscribe desktopapplications [--interval MS] [--query Q]
+relephant menu <name>
+relephant listproviders
+relephant service enable|disable
 ```
 
 Global flags: `--config DIR`, `--debug`, `--socket PATH` (also
-`$ELEPHANT_SOCKET`). `RUST_LOG` is honoured.
+`$RELEPHANT_SOCKET`). `RUST_LOG` is honoured.
 
-Providers are searched in `$ELEPHANT_PROVIDER_DIR` (colon-separated, replaces
-the defaults), else `/usr/lib/elephant`, `/usr/lib64/elephant`,
-`/usr/local/lib{,64}/elephant`, `/lib{,64}/elephant` and the config dirs, all
-recursively. Any `*.so` exporting `elephant_provider_v1` is a provider.
+Providers are searched in `$RELEPHANT_PROVIDER_DIR` (colon-separated, replaces
+the defaults), else `/usr/lib/relephant`, `/usr/lib64/relephant`,
+`/usr/local/lib{,64}/relephant`, `/lib{,64}/relephant` and the config dirs, all
+recursively. Any `*.so` exporting `relephant_provider_v1` is a provider.
 
 ### Configuration
 
-`~/.config/elephant/elephant.toml` (or `$XDG_CONFIG_DIRS/elephant/`):
+`~/.config/relephant/relephant.toml` (or `$XDG_CONFIG_DIRS/relephant/`):
 
 | key | default | |
 |---|---|---|
@@ -94,7 +108,7 @@ recursively. Any `*.so` exporting `elephant_provider_v1` is a provider.
 
 Read the header; it's the spec. The short version:
 
-- Export `const el_provider *elephant_provider_v1(void)`, returning a
+- Export `const el_provider *relephant_provider_v1(void)`, returning a
   static descriptor: name, `create`/`destroy`, `query`, `activate`, plus
   optional `available`, `icon`, `hidden`, `state`.
 - `create` receives an `el_host`: host services usable from any thread
@@ -122,29 +136,29 @@ Read the header; it's the spec. The short version:
 ### In C
 
 ```c
-#include <elephant/provider.h>
+#include <relephant/provider.h>
 
 static void *create(const el_host *host) { /* ... */ }
 /* ... destroy, query, activate ... */
 
 static const el_provider descriptor = {
-    .abi_version = ELEPHANT_ABI_VERSION, .struct_size = sizeof(el_provider),
+    .abi_version = RELEPHANT_ABI_VERSION, .struct_size = sizeof(el_provider),
     .name = "hello", .name_pretty = "Hello",
     .create = create, .destroy = destroy, .query = query, .activate = activate,
 };
 
-ELEPHANT_EXPORT_PROVIDER(hello) { return &descriptor; }
+RELEPHANT_EXPORT_PROVIDER(hello) { return &descriptor; }
 ```
 
 `cc -shared -fPIC -fvisibility=hidden -I include hello.c -o hello.so`. With
-`-DELEPHANT_BUILTIN`, the macro defines `elephant_builtin_hello` instead, for
-static linking (see `crates/elephant/build.rs`). `providers/hello-c` is a
+`-DRELEPHANT_BUILTIN`, the macro defines `relephant_builtin_hello` instead, for
+static linking (see `crates/relephant/build.rs`). `providers/hello-c` is a
 complete example.
 
 ### In Rust
 
 ```rust
-use elephant_sdk::*;
+use relephant_sdk::*;
 
 struct Hello { host: Host }
 
@@ -164,7 +178,7 @@ export_provider!(Hello, name: "hello", pretty: "Hello");
 The crate needs `crate-type = ["cdylib", "rlib"]` and a `builtin = []`
 feature (see `providers/echo/Cargo.toml`). The SDK traps panics at the
 boundary (they become `EL_ERR_PANIC` and a log line) and offers
-`host.load_config::<T>()` and `elephant_sdk::history::History`.
+`host.load_config::<T>()` and `relephant_sdk::history::History`.
 
 ## desktopapplications
 
@@ -231,8 +245,11 @@ a restart.
     config but ignored, with a warning.
   - The `generate doc/config` and `community` commands.
   - `name_pretty` from provider config (the descriptor's name is static).
+- **Names:** binary, socket, config/cache dirs, provider dirs and
+  environment variables use `relephant` instead of `elephant` (see the top),
+  so both can run side by side.
 - **State files:** history and pins are JSON
-  (`~/.cache/elephant/desktopapplications_{history,pinned}.json`,
+  (`~/.cache/relephant/desktopapplications_{history,pinned}.json`,
   `runner_history.json`). Existing Go `.gob` files aren't read.
 - **Fixed along the way:**
   - Pin reordering is persisted.
