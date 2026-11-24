@@ -19,6 +19,7 @@ struct Cli {
     #[arg(short, long, global = true)]
     debug: bool,
     /// Socket path (default: $RELEPHANT_SOCKET or $XDG_RUNTIME_DIR/relephant/relephant.sock).
+    /// Without either, the server also listens on Go elephant's socket.
     #[arg(long, global = true)]
     socket: Option<PathBuf>,
     #[command(subcommand)]
@@ -87,10 +88,13 @@ fn main() -> ExitCode {
     if let Some(dir) = &cli.config {
         config::set_explicit_dir(dir.clone());
     }
+    // Go elephant's socket is served too, unless a socket was chosen
+    // explicitly: then that one is the only one.
+    let explicit = cli.socket.is_some() || std::env::var_os("RELEPHANT_SOCKET").is_some();
     let socket = cli.socket.clone().unwrap_or_else(protocol::socket_path);
 
     let result = match cli.command {
-        None => serve(&socket),
+        None => serve(&socket, (!explicit).then(protocol::elephant_socket_path)),
         Some(cmd) => run_client(cmd, &socket),
     };
     match result {
@@ -102,7 +106,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn serve(socket: &std::path::Path) -> Result<(), String> {
+fn serve(socket: &std::path::Path, elephant_socket: Option<PathBuf>) -> Result<(), String> {
     let start = std::time::Instant::now();
     let cfg = config::load();
     config::load_env_files(cfg.overload_local_env);
@@ -114,7 +118,15 @@ fn serve(socket: &std::path::Path) -> Result<(), String> {
     server.set_providers(provider::load_all(&cfg, shared));
     log::info!("startup took {:?}", start.elapsed());
 
-    let sock = socket.to_path_buf();
+    let mut sockets = vec![server::Bound::new(socket).map_err(|e| e.to_string())?];
+    if let Some(path) = elephant_socket {
+        match server::Bound::new(&path) {
+            Ok(b) => sockets.push(b),
+            Err(e) => log::warn!("not serving elephant's socket: {e}"),
+        }
+    }
+    let sockets = Arc::new(sockets);
+
     let mut signals = signal_hook::iterator::Signals::new([
         signal_hook::consts::SIGINT,
         signal_hook::consts::SIGTERM,
@@ -122,14 +134,27 @@ fn serve(socket: &std::path::Path) -> Result<(), String> {
         signal_hook::consts::SIGQUIT,
     ])
     .map_err(|e| e.to_string())?;
+    let to_remove = sockets.clone();
     std::thread::spawn(move || {
         if signals.forever().next().is_some() {
-            let _ = std::fs::remove_file(&sock);
+            to_remove.iter().for_each(server::Bound::remove);
             std::process::exit(0);
         }
     });
 
-    server.listen(socket).map_err(|e| e.to_string())
+    let listeners: Vec<_> = sockets
+        .iter()
+        .map(|b| {
+            log::info!("listening on {}", b.path.display());
+            let listener = b.listener.try_clone().map_err(|e| e.to_string())?;
+            let server = server.clone();
+            Ok(std::thread::spawn(move || server.serve(listener)))
+        })
+        .collect::<Result<_, String>>()?;
+    for l in listeners {
+        let _ = l.join();
+    }
+    Ok(())
 }
 
 fn run_before_load(cfg: &config::RelephantConfig) {

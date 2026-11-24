@@ -19,8 +19,8 @@ elephant: the binary is `relephant`, the socket
 Coming from Go elephant (or an earlier build of this project, which used the
 elephant names), move `~/.config/elephant` to `~/.config/relephant`
 (`elephant.toml` becomes `relephant.toml`) and `~/.cache/elephant` to
-`~/.cache/relephant`, and point clients at the new socket (rwalker looks
-for relephant first on its own). Out-of-tree providers must be rebuilt
+`~/.cache/relephant`. Clients that use elephant's socket keep working,
+since relephant serves it too (see [Sockets](#sockets)). Out-of-tree providers must be rebuilt
 against `relephant/provider.h`: the entry symbol is now
 `relephant_provider_v1`.
 
@@ -75,7 +75,7 @@ Makefile does). Cargo unifies features, so `cargo build --workspace
 ## Running
 
 ```sh
-relephant                               # serve on $XDG_RUNTIME_DIR/relephant/relephant.sock
+relephant                               # serve (see "Sockets" below)
 relephant query 'desktopapplications;fire;10[;exact]' [--json] [--async]
 relephant activate 'desktopapplications;firefox.desktop;start;fire;'
 relephant state desktopapplications [--json]
@@ -87,6 +87,24 @@ relephant service install|uninstall
 
 Global flags: `--config DIR`, `--debug`, `--socket PATH` (also
 `$RELEPHANT_SOCKET`). `RUST_LOG` is honoured.
+
+### Sockets
+
+The server listens on its own socket,
+`$XDG_RUNTIME_DIR/relephant/relephant.sock`, and also on Go elephant's,
+`$XDG_RUNTIME_DIR/elephant/elephant.sock`, so clients made for elephant
+(walker, the `elephant` CLI) work unchanged. If another process (Go elephant,
+say) is still listening on elephant's socket, relephant leaves it alone,
+serves only its own, and logs a warning naming that process:
+
+```
+[2026-11-24T20:59:37.394Z WARN  relephant] not serving elephant's socket: /run/user/1000/elephant/elephant.sock is in use by elephant (pid 1234)
+```
+
+A leftover socket file nobody listens on is replaced. On exit relephant
+removes only the socket files it made. With `--socket` or
+`$RELEPHANT_SOCKET`, that socket is the only one. Its own socket being in use
+is an error.
 
 Providers are searched in `$RELEPHANT_PROVIDER_DIR` (colon-separated, replaces
 the defaults), else `/usr/lib/relephant`, `/usr/lib64/relephant`,
@@ -281,7 +299,8 @@ a restart.
   - `name_pretty` from provider config (the descriptor's name is static).
 - **Names:** binary, socket, config/cache dirs, provider dirs and
   environment variables use `relephant` instead of `elephant` (see the top),
-  so both can run side by side.
+  so both can run side by side. relephant also serves elephant's socket
+  when it's free (see [Sockets](#sockets)).
 - **`service`:** `install`/`uninstall` (with `enable`/`disable` as aliases)
   point the unit at the running binary and also start/stop it.
 - **State files:** history and pins are JSON
@@ -296,8 +315,8 @@ a restart.
   - `maxresults <= 0` means unlimited.
 - **Always answered:** activation and state requests for unknown providers
   still get `ActivationFinished` / `StatusDone`, so clients don't hang.
-- **Socket startup:** the server refuses to start if another instance is
-  already listening on the socket.
+- **Socket startup:** the server refuses to start if another process is
+  already listening on its own socket, and names that process.
 - **Fuzzy matching:** uses `nucleo-matcher` (same scoring model as fzf).
   Scores are close to the Go version's, not identical.
 

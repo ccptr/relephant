@@ -27,15 +27,25 @@ pub const RESP_STATUS_DONE: u8 = 253;
 pub const RESP_QUERY_NO_RESULTS: u8 = 254;
 pub const RESP_QUERY_DONE: u8 = 255;
 
-/// Default socket: `$XDG_RUNTIME_DIR/relephant/relephant.sock`.
+/// Default socket: `$RELEPHANT_SOCKET`, else
+/// `$XDG_RUNTIME_DIR/relephant/relephant.sock`.
 pub fn socket_path() -> PathBuf {
     if let Some(p) = std::env::var_os("RELEPHANT_SOCKET") {
         return PathBuf::from(p);
     }
-    let base = std::env::var_os("XDG_RUNTIME_DIR")
+    runtime_dir().join("relephant").join("relephant.sock")
+}
+
+/// Go elephant's socket, `$XDG_RUNTIME_DIR/elephant/elephant.sock`, which the
+/// server also listens on so that clients made for elephant find it.
+pub fn elephant_socket_path() -> PathBuf {
+    runtime_dir().join("elephant").join("elephant.sock")
+}
+
+fn runtime_dir() -> PathBuf {
+    std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir);
-    base.join("relephant").join("relephant.sock")
+        .unwrap_or_else(std::env::temp_dir)
 }
 
 pub fn encode<M>(format: u8, msg: &M) -> Vec<u8>

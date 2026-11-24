@@ -5,8 +5,10 @@ use crate::protocol::*;
 use crate::provider::{ActivateArgs, HostEvents, Provider};
 use std::collections::HashMap;
 use std::io::{BufReader, Write};
+use std::os::fd::AsRawFd;
+use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::{Duration, Instant};
@@ -15,6 +17,72 @@ use std::time::{Duration, Instant};
 /// `relephant_sdk::history`); the provider handles the activation.
 const ACTION_ERASE_HISTORY: &str = "erase_history";
 const STATE_HISTORY: &str = "history";
+
+/// A socket this server listens on.
+pub struct Bound {
+    pub path: PathBuf,
+    pub listener: UnixListener,
+    /// The socket file's device and inode, to tell it apart from a file
+    /// another process put at the same path later.
+    id: (u64, u64),
+}
+
+impl Bound {
+    /// Listen at `path`. A socket file nobody listens on any more is
+    /// replaced; one that another process still listens on is left alone,
+    /// and the error (`AddrInUse`) names that process.
+    pub fn new(path: &Path) -> std::io::Result<Bound> {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        if let Ok(s) = UnixStream::connect(path) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::AddrInUse,
+                format!("{} is in use by {}", path.display(), peer(&s)),
+            ));
+        }
+        let _ = std::fs::remove_file(path);
+        let listener = UnixListener::bind(path)?;
+        let m = std::fs::metadata(path)?;
+        Ok(Bound {
+            path: path.to_path_buf(),
+            listener,
+            id: (m.dev(), m.ino()),
+        })
+    }
+
+    /// Remove the socket file, unless it has been replaced by someone else's.
+    pub fn remove(&self) {
+        if let Ok(m) = std::fs::metadata(&self.path)
+            && (m.dev(), m.ino()) == self.id
+        {
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
+}
+
+/// "name (pid N)" of the process at the other end of `s`.
+fn peer(s: &UnixStream) -> String {
+    // SAFETY: getsockopt writes at most `len` bytes into `cred`.
+    let mut cred: libc::ucred = unsafe { std::mem::zeroed() };
+    let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+    let r = unsafe {
+        libc::getsockopt(
+            s.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_PEERCRED,
+            (&raw mut cred).cast(),
+            &mut len,
+        )
+    };
+    if r != 0 || cred.pid <= 0 {
+        return "another process".into();
+    }
+    match std::fs::read_to_string(format!("/proc/{}/comm", cred.pid)) {
+        Ok(name) => format!("{} (pid {})", name.trim(), cred.pid),
+        Err(_) => format!("pid {}", cred.pid),
+    }
+}
 
 pub struct Conn {
     pub id: u64,
@@ -157,24 +225,6 @@ impl Server {
 
     fn provider(&self, name: &str) -> Option<&Arc<Provider>> {
         self.providers.get()?.get(name)
-    }
-
-    /// Listen on `socket` forever.
-    pub fn listen(self: &Arc<Self>, socket: &Path) -> std::io::Result<()> {
-        if let Some(dir) = socket.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        if UnixStream::connect(socket).is_ok() {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::AddrInUse,
-                format!("another instance is listening on {}", socket.display()),
-            ));
-        }
-        let _ = std::fs::remove_file(socket);
-        let listener = UnixListener::bind(socket)?;
-        log::info!("listening on {}", socket.display());
-        self.serve(listener);
-        Ok(())
     }
 
     pub fn serve(self: &Arc<Self>, listener: UnixListener) {
