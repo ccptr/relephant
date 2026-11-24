@@ -39,6 +39,8 @@ install: all
 	install -Dm644 include/relephant/provider.h $(DESTDIR)$(PREFIX)/include/relephant/provider.h
 	install -Dm755 $(TARGET)/libdesktopapplications.so $(LIBDIR)/desktopapplications.so
 	install -Dm755 $(TARGET)/librunner.so $(LIBDIR)/runner.so
+	sed 's|^ExecStart=/usr/bin/|ExecStart=$(PREFIX)/bin/|' packaging/systemd/relephant.service \
+		| install -Dm644 /dev/stdin $(DESTDIR)$(PREFIX)/lib/systemd/user/relephant.service
 
 # The test providers are not installed by default.
 install-test-providers: all

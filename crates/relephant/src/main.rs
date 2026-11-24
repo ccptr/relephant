@@ -1,6 +1,6 @@
 use clap::{Parser, Subcommand};
 use relephant::client::{self, Client, Event};
-use relephant::{config, launch, proto, protocol, provider, server};
+use relephant::{config, launch, proto, protocol, provider, server, service};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -58,7 +58,7 @@ enum Cmd {
     /// List installed providers.
     #[command(alias = "l")]
     Listproviders,
-    /// Manage the systemd user service.
+    /// Install or remove the systemd user service.
     Service {
         #[command(subcommand)]
         action: ServiceAction,
@@ -67,8 +67,13 @@ enum Cmd {
 
 #[derive(Subcommand)]
 enum ServiceAction {
-    Enable,
-    Disable,
+    /// Write ~/.config/systemd/user/relephant.service for this binary, then
+    /// `systemctl --user daemon-reload` and `enable --now` it.
+    #[command(alias = "enable")]
+    Install,
+    /// `systemctl --user disable --now` the unit and remove that file.
+    #[command(alias = "disable")]
+    Uninstall,
 }
 
 fn main() -> ExitCode {
@@ -231,43 +236,13 @@ fn run_client(cmd: Cmd, socket: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
-const SERVICE: &str = "[Unit]
-Description=Relephant
-After=graphical-session.target
-
-[Service]
-Type=simple
-ExecStart=relephant
-Restart=on-failure
-
-[Install]
-WantedBy=graphical-session.target
-";
-
 fn service(action: ServiceAction) -> Result<(), String> {
-    let base = std::env::var_os("XDG_CONFIG_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-        .ok_or("cannot determine config dir")?;
-    let file = base.join("systemd/user/relephant.service");
-    let systemctl = |verb: &str| {
-        std::process::Command::new("systemctl")
-            .args(["--user", verb, "relephant.service"])
-            .status()
-            .map_err(|e| e.to_string())
-    };
+    let file = service::unit_path()?;
     match action {
-        ServiceAction::Enable => {
-            if !file.exists() {
-                std::fs::create_dir_all(file.parent().unwrap()).map_err(|e| e.to_string())?;
-                std::fs::write(&file, SERVICE).map_err(|e| e.to_string())?;
-            }
-            systemctl("enable")?;
+        ServiceAction::Install => {
+            let exe = std::env::current_exe().map_err(|e| format!("current executable: {e}"))?;
+            service::install(&file, &exe, &mut service::systemctl)
         }
-        ServiceAction::Disable => {
-            systemctl("disable")?;
-            std::fs::remove_file(&file).map_err(|e| e.to_string())?;
-        }
+        ServiceAction::Uninstall => service::uninstall(&file, &mut service::systemctl),
     }
-    Ok(())
 }

@@ -12,3 +12,4 @@ pub mod proto;
 pub mod protocol;
 pub mod provider;
 pub mod server;
+pub mod service;

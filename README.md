@@ -36,6 +36,7 @@ providers/runner              executables in $PATH (port of the Go provider)
 providers/echo                test provider (Rust): query/state/activate/notify/config/panics
 providers/ticker              test provider (Rust): async items, polling subs, spawn, destroy
 providers/hello-c             test provider (plain C, no Rust involved)
+packaging/systemd             the systemd user unit
 ```
 
 ## Building
@@ -43,7 +44,8 @@ providers/hello-c             test provider (plain C, no Rust involved)
 ```sh
 make                       # server + provider .so files (release)
 make test                  # unit, ABI-layout, in-process and end-to-end tests
-make install PREFIX=/usr   # bin/relephant, lib/relephant/{desktopapplications,runner}.so, include/
+make install PREFIX=/usr   # bin/relephant, lib/relephant/{desktopapplications,runner}.so,
+                           # include/relephant/, lib/systemd/user/relephant.service
 ```
 
 With cargo directly: `cargo build --workspace`, `cargo test --workspace`.
@@ -76,7 +78,7 @@ relephant state desktopapplications [--json]
 relephant subscribe desktopapplications [--interval MS] [--query Q]
 relephant menu <name>
 relephant listproviders
-relephant service enable|disable
+relephant service install|uninstall
 ```
 
 Global flags: `--config DIR`, `--debug`, `--socket PATH` (also
@@ -86,6 +88,34 @@ Providers are searched in `$RELEPHANT_PROVIDER_DIR` (colon-separated, replaces
 the defaults), else `/usr/lib/relephant`, `/usr/lib64/relephant`,
 `/usr/local/lib{,64}/relephant`, `/lib{,64}/relephant` and the config dirs, all
 recursively. Any `*.so` exporting `relephant_provider_v1` is a provider.
+
+### As a systemd user service
+
+The unit (`packaging/systemd/relephant.service`) starts relephant with the
+graphical session, so it gets the Wayland session environment, and restarts
+it if it fails.
+
+- **Package or `make install`:** the unit is installed to
+  `$PREFIX/lib/systemd/user/`. Enable it with
+
+  ```sh
+  systemctl --user enable --now relephant.service
+  ```
+
+- **Anything else** (`cargo install`, a binary in `~/bin`, a build tree):
+
+  ```sh
+  relephant service install     # alias: enable
+  relephant service uninstall   # alias: disable
+  ```
+
+  `install` writes `~/.config/systemd/user/relephant.service` (honouring
+  `$XDG_CONFIG_HOME`) with `ExecStart=` set to the running binary's path,
+  then runs `systemctl --user daemon-reload` and `systemctl --user enable
+  --now relephant.service`. Running it again after moving the binary
+  rewrites the unit. A unit there takes precedence over a packaged one.
+  `uninstall` runs `systemctl --user disable --now relephant.service`,
+  removes that file and reloads.
 
 ### Configuration
 
@@ -248,6 +278,8 @@ a restart.
 - **Names:** binary, socket, config/cache dirs, provider dirs and
   environment variables use `relephant` instead of `elephant` (see the top),
   so both can run side by side.
+- **`service`:** `install`/`uninstall` (with `enable`/`disable` as aliases)
+  point the unit at the running binary and also start/stop it.
 - **State files:** history and pins are JSON
   (`~/.cache/relephant/desktopapplications_{history,pinned}.json`,
   `runner_history.json`). Existing Go `.gob` files aren't read.
