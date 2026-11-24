@@ -318,3 +318,46 @@ fn rejects_bad_descriptors() {
         assert!(unsafe { provider::validate(leak(d), origin()) }.is_err());
     }
 }
+
+/// A `.so` without the entry point is rejected without being dlopened, so
+/// its initialisers never run inside the server.
+#[test]
+fn foreign_libraries_are_not_loaded() {
+    let dir = common::tempdir("foreign");
+    let marker = dir.join("constructor-ran");
+    let src = format!(
+        "#include <stdio.h>\n\
+         __attribute__((constructor)) static void init(void) {{\n\
+             FILE *f = fopen(\"{}\", \"w\"); if (f) fclose(f);\n\
+         }}\n\
+         int some_other_symbol(void) {{ return 1; }}\n",
+        marker.display()
+    );
+    std::fs::write(dir.join("foreign.c"), src).unwrap();
+    let lib = dir.join("foreign.so");
+    let cc = std::env::var("CC").unwrap_or_else(|_| "cc".into());
+    assert!(
+        Command::new(cc)
+            .args(["-shared", "-fPIC", "-o"])
+            .arg(&lib)
+            .arg(dir.join("foreign.c"))
+            .status()
+            .unwrap()
+            .success()
+    );
+
+    assert_eq!(provider::exports_entry(&lib), Ok(false));
+    let err = provider::open_library(&lib).err().unwrap();
+    assert!(err.contains("not an elephant provider"), "{err}");
+    assert!(!marker.exists(), "constructor of a foreign library ran");
+
+    // Not an ELF file at all.
+    std::fs::write(dir.join("junk.so"), b"not elf").unwrap();
+    assert!(provider::exports_entry(&dir.join("junk.so")).is_err());
+
+    // Real providers, C and Rust, do export it.
+    let providers = &common::artifacts().providers;
+    assert_eq!(provider::exports_entry(&providers.join("hello_c.so")), Ok(true));
+    assert_eq!(provider::exports_entry(&providers.join("libecho.so")), Ok(true));
+    let _ = std::fs::remove_dir_all(dir);
+}

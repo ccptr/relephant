@@ -30,6 +30,7 @@ toml = "1.2.2"
 desktopapplications = { path = "../../providers/desktopapplications", features = ["builtin"], optional = true }
 echo = { path = "../../providers/echo", features = ["builtin"], optional = true }
 ticker = { path = "../../providers/ticker", features = ["builtin"], optional = true }
+object = { version = "0.41.0", default-features = false, features = ["read_core", "elf", "std"] }
 
 [build-dependencies]
 cc = { version = "1", optional = true }

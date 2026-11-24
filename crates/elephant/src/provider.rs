@@ -385,8 +385,32 @@ pub unsafe fn validate(ptr: *const abi::el_provider, origin: Origin) -> Result<C
     })
 }
 
+/// Whether the ELF file at `path` exports the provider entry point. Checked
+/// before dlopen, because dlopen runs the library's initialisers: other
+/// `.so` files in the search dirs (Go elephant's plugins live in
+/// `/etc/xdg/elephant/providers`) would otherwise start their runtimes
+/// inside our process.
+pub fn exports_entry(path: &Path) -> Result<bool, String> {
+    use object::{Object, ObjectSymbol};
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let cache = object::ReadCache::new(file);
+    let obj = object::File::parse(&cache).map_err(|e| e.to_string())?;
+    let name = &abi::ELEPHANT_PROVIDER_ENTRY[..abi::ELEPHANT_PROVIDER_ENTRY.len() - 1];
+    Ok(obj
+        .dynamic_symbols()
+        .any(|s| s.is_definition() && s.is_global() && s.name_bytes() == Ok(name)))
+}
+
 /// dlopen `path` and fetch its descriptor. The library is never unloaded.
 pub fn open_library(path: &Path) -> Result<Candidate, String> {
+    if !exports_entry(path)? {
+        return Err(format!(
+            "not an elephant provider (no {} export)",
+            String::from_utf8_lossy(
+                &abi::ELEPHANT_PROVIDER_ENTRY[..abi::ELEPHANT_PROVIDER_ENTRY.len() - 1]
+            )
+        ));
+    }
     let lib = unsafe { libloading::Library::new(path) }.map_err(|e| e.to_string())?;
     let entry: abi::el_provider_entry_fn = unsafe {
         *lib.get::<abi::el_provider_entry_fn>(abi::ELEPHANT_PROVIDER_ENTRY)
@@ -462,6 +486,19 @@ pub fn discover() -> Vec<Candidate> {
         let mut libs = Vec::new();
         find_libraries(&dir, 0, &mut libs);
         for path in libs {
+            // Foreign .so files (e.g. Go elephant's plugins) are skipped
+            // without being loaded, and don't shadow providers elsewhere.
+            match exports_entry(&path) {
+                Ok(true) => {}
+                Ok(false) => {
+                    log::debug!("{}: not an elephant provider, skipping", path.display());
+                    continue;
+                }
+                Err(e) => {
+                    log::warn!("{}: {e}", path.display());
+                    continue;
+                }
+            }
             // Same file name in several dirs: the first dir wins.
             let base = path
                 .file_name()
