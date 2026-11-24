@@ -18,6 +18,8 @@ pub fn entries() -> Vec<Entry> {
     let mut v: Vec<Entry> = Vec::new();
     #[cfg(feature = "builtin-desktopapplications")]
     v.push(|| desktopapplications::descriptor());
+    #[cfg(feature = "builtin-runner")]
+    v.push(|| runner::descriptor());
     #[cfg(feature = "builtin-echo")]
     v.push(|| echo::descriptor());
     #[cfg(feature = "builtin-ticker")]

@@ -5,6 +5,7 @@ members = [
     "crates/elephant-sdk",
     "crates/elephant",
     "providers/desktopapplications",
+    "providers/runner",
     "providers/echo",
     "providers/ticker",
 ]

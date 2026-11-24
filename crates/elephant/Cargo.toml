@@ -29,6 +29,7 @@ toml = "1.2.2"
 # A built-in provider takes precedence over a .so with the same name.
 desktopapplications = { path = "../../providers/desktopapplications", features = ["builtin"], optional = true }
 echo = { path = "../../providers/echo", features = ["builtin"], optional = true }
+runner = { path = "../../providers/runner", features = ["builtin"], optional = true }
 ticker = { path = "../../providers/ticker", features = ["builtin"], optional = true }
 object = { version = "0.41.0", default-features = false, features = ["read_core", "elf", "std"] }
 
@@ -39,6 +40,7 @@ cc = { version = "1", optional = true }
 default = []
 builtin-desktopapplications = ["dep:desktopapplications"]
 builtin-echo = ["dep:echo"]
+builtin-runner = ["dep:runner"]
 builtin-ticker = ["dep:ticker"]
 builtin-hello-c = ["dep:cc"]
-builtin-all = ["builtin-desktopapplications", "builtin-echo", "builtin-ticker", "builtin-hello-c"]
+builtin-all = ["builtin-desktopapplications", "builtin-runner", "builtin-echo", "builtin-ticker", "builtin-hello-c"]

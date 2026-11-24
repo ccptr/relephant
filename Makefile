@@ -2,6 +2,7 @@
 #
 #   make                                    # server + all providers as .so
 #   make FEATURES=builtin-desktopapplications   # link desktop apps into the server
+#   make FEATURES="builtin-desktopapplications builtin-runner"
 #   make install PREFIX=/usr DESTDIR=pkg
 #
 # The server and the provider .so files are built in separate cargo
@@ -16,7 +17,7 @@ PROFILE  ?= release
 CARGO    ?= cargo
 
 TARGET    = target/$(if $(filter dev,$(PROFILE)),debug,$(PROFILE))
-PROVIDERS = desktopapplications echo ticker
+PROVIDERS = desktopapplications runner echo ticker
 LIBDIR    = $(DESTDIR)$(PREFIX)/lib/elephant
 
 PROFILE_FLAG = $(if $(filter release,$(PROFILE)),--release,--profile $(PROFILE))
@@ -37,6 +38,7 @@ install: all
 	install -Dm755 $(TARGET)/elephant $(DESTDIR)$(PREFIX)/bin/elephant
 	install -Dm644 include/elephant/provider.h $(DESTDIR)$(PREFIX)/include/elephant/provider.h
 	install -Dm755 $(TARGET)/libdesktopapplications.so $(LIBDIR)/desktopapplications.so
+	install -Dm755 $(TARGET)/librunner.so $(LIBDIR)/runner.so
 
 # The test providers are not installed by default.
 install-test-providers: all

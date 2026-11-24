@@ -17,7 +17,7 @@ pub fn workspace() -> PathBuf {
 
 pub struct Artifacts {
     /// Directory containing libecho.so, libticker.so,
-    /// libdesktopapplications.so and hello_c.so.
+    /// libdesktopapplications.so, librunner.so and hello_c.so.
     pub providers: PathBuf,
     /// Server binary built with `--features builtin-all`.
     pub builtin_server: PathBuf,
@@ -51,6 +51,8 @@ pub fn artifacts() -> &'static Artifacts {
                 "ticker",
                 "-p",
                 "desktopapplications",
+                "-p",
+                "runner",
                 "--target-dir",
             ])
             .arg(&target));
@@ -69,7 +71,12 @@ pub fn artifacts() -> &'static Artifacts {
 
         let providers = target.join("providers");
         std::fs::create_dir_all(&providers).unwrap();
-        for lib in ["libecho.so", "libticker.so", "libdesktopapplications.so"] {
+        for lib in [
+            "libecho.so",
+            "libticker.so",
+            "libdesktopapplications.so",
+            "librunner.so",
+        ] {
             std::fs::copy(target.join("debug").join(lib), providers.join(lib)).unwrap();
         }
         // The C provider, built from the header alone.

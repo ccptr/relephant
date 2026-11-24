@@ -18,6 +18,7 @@ crates/elephant-abi           #[repr(C)] mirror of the header (layout-tested aga
 crates/elephant-sdk           safe Rust provider API + export_provider! + usage history
 crates/elephant               server, CLI client, provider loader
 providers/desktopapplications .desktop entries (port of the Go provider)
+providers/runner              executables in $PATH (port of the Go provider)
 providers/echo                test provider (Rust): query/state/activate/notify/config/panics
 providers/ticker              test provider (Rust): async items, polling subs, spawn, destroy
 providers/hello-c             test provider (plain C, no Rust involved)
@@ -28,7 +29,7 @@ providers/hello-c             test provider (plain C, no Rust involved)
 ```sh
 make                       # server + provider .so files (release)
 make test                  # unit, ABI-layout, in-process and end-to-end tests
-make install PREFIX=/usr   # bin/elephant, lib/elephant/desktopapplications.so, include/
+make install PREFIX=/usr   # bin/elephant, lib/elephant/{desktopapplications,runner}.so, include/
 ```
 
 With cargo directly: `cargo build --workspace`, `cargo test --workspace`.
@@ -38,7 +39,7 @@ With cargo directly: `cargo build --workspace`, `cargo test --workspace`.
 Enable them with cargo features on the `elephant` crate:
 
 ```sh
-cargo build --release -p elephant --features builtin-desktopapplications
+cargo build --release -p elephant --features builtin-desktopapplications,builtin-runner
 cargo build --release -p elephant --features builtin-all   # incl. test providers and hello-c
 ```
 
@@ -192,6 +193,36 @@ Config (`desktopapplications.toml`): `icon`, `min_score` (30),
 `only_search_title`, `icon_placeholder`, `aliases`, `blacklist`, `locale`,
 `hide_from_providerlist`.
 
+## runner
+
+Runs the executables in `$PATH` (the server's), like the Go provider:
+
+- Every executable file directly in a `$PATH` dir (symlinks followed),
+  de-duplicated by name. Or, with `explicits`, only the listed commands.
+- Actions `run` and `runterminal`. Activation arguments are appended to
+  the command.
+- Ranking: fuzzy score over the name (and alias), plus history.
+- When a single-provider query matches nothing, a `generic` item
+  (`run: <query>`) runs the query itself as a shell command.
+- Identifiers are the md5 of the binary name, as in Go.
+
+Config (`runner.toml`): `icon` (`utilities-terminal`), `min_score` (50),
+`history`, `history_when_empty`, `generic_text` (`"run: "`),
+`hide_from_providerlist`, and
+
+```toml
+[[explicits]]
+exec = "firefox --private-window"
+alias = "private"
+```
+
+Changes from Go: binary names are shell-quoted when run (Go ran names such
+as `[` or ones with spaces unquoted), an unknown identifier is an error
+instead of running just the arguments, the generic item isn't offered for an
+empty query, and generic runs aren't recorded in the history. `$PATH` is
+scanned once at startup, as in Go: newly installed binaries show up after
+a restart.
+
 ## Differences from the Go version
 
 - **Not ported yet:**
@@ -201,8 +232,8 @@ Config (`desktopapplications.toml`): `icon`, `min_score` (30),
   - The `generate doc/config` and `community` commands.
   - `name_pretty` from provider config (the descriptor's name is static).
 - **State files:** history and pins are JSON
-  (`~/.cache/elephant/desktopapplications_{history,pinned}.json`). Existing
-  Go `.gob` files aren't read.
+  (`~/.cache/elephant/desktopapplications_{history,pinned}.json`,
+  `runner_history.json`). Existing Go `.gob` files aren't read.
 - **Fixed along the way:**
   - Pin reordering is persisted.
   - `action_min_score` is applied to actions.

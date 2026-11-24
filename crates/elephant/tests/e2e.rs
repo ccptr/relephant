@@ -47,12 +47,26 @@ fn configure(cmd: &mut Command, root: &Path, provider_dir: &Path) {
         .env("XDG_DATA_HOME", root.join("data"))
         .env("XDG_DATA_DIRS", root.join("sysdata"))
         .env("XDG_CURRENT_DESKTOP", "TestDE")
+        .env("PATH", test_path(root))
         .env("ELEPHANT_PROVIDER_DIR", provider_dir)
         .env("ELEPHANT_SOCKET", root.join("s.sock"))
         .env("LANG", "de_DE.UTF-8")
         .env_remove("LC_ALL")
         .env_remove("LC_MESSAGES")
         .env("RUST_LOG", "debug");
+}
+
+/// `$PATH` with the runner fixtures in front.
+fn test_path(root: &Path) -> std::ffi::OsString {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let dirs = std::iter::once(root.join("bin")).chain(std::env::split_paths(&path));
+    std::env::join_paths(dirs).unwrap()
+}
+
+fn executable(path: &Path, text: &str, mode: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    write(path, text);
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).unwrap();
 }
 
 fn fixtures(root: &Path) {
@@ -67,6 +81,16 @@ fn fixtures(root: &Path) {
         "show_actions = true\n[aliases]\nmk = \"marker.desktop\"\n",
     );
     std::fs::create_dir_all(root.join("work")).unwrap();
+
+    let bin = root.join("bin");
+    executable(
+        &bin.join("zzrunnertest"),
+        &format!("#!/bin/sh\necho \"$@\" > {r}/runner-ran\n"),
+        0o755,
+    );
+    executable(&bin.join("zzrunnerdata"), "not a program\n", 0o644);
+    std::fs::create_dir_all(bin.join("zzrunnerdir")).unwrap();
+    std::os::unix::fs::symlink(bin.join("zzrunnertest"), bin.join("zzrunnerlink")).unwrap();
 
     let apps = root.join("data/applications");
     let sys = root.join("sysdata/applications");
@@ -484,6 +508,48 @@ fn desktop(s: &Server) {
     assert!(find(&s.query(P, "brand new"), "fresh.desktop").is_some());
 }
 
+fn runner(s: &Server) {
+    const P: &[&str] = &["runner"];
+    let items = s.query(P, "zzrunner");
+    let texts: Vec<&str> = items.iter().map(|i| i.text.as_str()).collect();
+    assert_eq!(texts, vec!["zzrunnerlink", "zzrunnertest"], "{items:?}");
+    let t = &items[1];
+    assert_eq!(t.actions, vec!["run", "runterminal"]);
+    assert_eq!(t.icon, "utilities-terminal");
+    assert_eq!(t.fuzzyinfo.as_ref().unwrap().positions.len(), 8);
+
+    // Arguments are appended to the binary.
+    s.activate("runner", &t.identifier, "run", "zzrunner", "hello  world");
+    let out = s.root.join("runner-ran");
+    wait_for("runner launch", || {
+        std::fs::read_to_string(&out).is_ok_and(|c| !c.is_empty())
+    });
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), "hello world\n");
+
+    // History puts it first and the server adds erase_history.
+    let items = s.query(P, "zzrunner");
+    assert_eq!(items[0].identifier, t.identifier);
+    assert!(items[0].state.contains(&"history".into()), "{items:?}");
+    assert!(items[0].actions.contains(&"erase_history".into()));
+    s.activate("runner", &t.identifier, "erase_history", "", "");
+    assert!(s.query(P, "zzrunner")[1].state.is_empty());
+
+    // Nothing matches: the query itself can be run.
+    let marker = s.root.join("generic-ran");
+    let cmd = format!("touch {}", marker.display());
+    let items = s.query(P, &cmd);
+    assert_eq!(items.len(), 1, "{items:?}");
+    assert_eq!(
+        (items[0].identifier.as_str(), items[0].text.clone()),
+        ("generic", format!("run: {cmd}"))
+    );
+    s.activate("runner", "generic", "run", &cmd, "");
+    wait_for("generic launch", || marker.exists());
+
+    // ... but not when several providers are queried.
+    assert!(s.query(&["runner", "hello_c"], &cmd).is_empty());
+}
+
 fn protobuf(s: &Server) {
     use prost::Message;
     let mut sock = UnixStream::connect(&s.socket).unwrap();
@@ -518,7 +584,7 @@ fn protobuf(s: &Server) {
 
 fn scenario(s: &Server, builtin: bool) {
     let list = s.cli(&["listproviders"]);
-    for name in ["echo", "ticker", "hello_c", "desktopapplications"] {
+    for name in ["echo", "ticker", "hello_c", "desktopapplications", "runner"] {
         let line = list
             .lines()
             .find(|l| l.starts_with(&format!("{name}\t")))
@@ -529,6 +595,7 @@ fn scenario(s: &Server, builtin: bool) {
     ticker(s);
     hello_c(s);
     desktop(s);
+    runner(s);
     protobuf(s);
 
     // CLI client against the running server.
