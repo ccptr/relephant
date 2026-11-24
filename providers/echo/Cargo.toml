@@ -1,0 +1,16 @@
+[package]
+name = "echo"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Set by the server when linking this provider in; omits the C entry symbol.
+builtin = []
+
+[dependencies]
+elephant-sdk = { version = "0.1.0", path = "../../crates/elephant-sdk" }
+serde = { version = "1.0.229", features = ["derive"] }

@@ -1,0 +1,43 @@
+[package]
+name = "elephant"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "elephant"
+path = "src/main.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+clap = { version = "4.6.9", features = ["derive"] }
+elephant-abi = { version = "0.1.0", path = "../elephant-abi" }
+env_logger = "0.11.12"
+libc = "0.2.191"
+libloading = "0.9.1"
+log = "0.4.35"
+nucleo-matcher = "0.3.1"
+prost = "0.14.6"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+signal-hook = "0.4.6"
+toml = "1.2.2"
+
+# Built-in providers: linked into the binary instead of loaded from a .so.
+# A built-in provider takes precedence over a .so with the same name.
+desktopapplications = { path = "../../providers/desktopapplications", features = ["builtin"], optional = true }
+echo = { path = "../../providers/echo", features = ["builtin"], optional = true }
+ticker = { path = "../../providers/ticker", features = ["builtin"], optional = true }
+
+[build-dependencies]
+cc = { version = "1", optional = true }
+
+[features]
+default = []
+builtin-desktopapplications = ["dep:desktopapplications"]
+builtin-echo = ["dep:echo"]
+builtin-ticker = ["dep:ticker"]
+builtin-hello-c = ["dep:cc"]
+builtin-all = ["builtin-desktopapplications", "builtin-echo", "builtin-ticker", "builtin-hello-c"]
