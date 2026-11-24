@@ -1,0 +1,71 @@
+# Packages the committed HEAD of this repository (uncommitted changes are not
+# included): cd packaging/arch && makepkg -si
+pkgname=relephant
+pkgver=0.1.0.r6.g030aa16
+pkgrel=1
+pkgdesc='Data provider service for launchers like walker (Rust rewrite of elephant, native C provider ABI)'
+arch=('x86_64' 'aarch64')
+# No public home of its own yet: the Go project it rewrites.
+url='https://github.com/abenz1267/elephant'
+license=('GPL-3.0-only')
+# Linked: libc, libgcc_s. Executed: sh (launching, before_load commands).
+depends=('bash' 'gcc-libs' 'glibc')
+optdepends=('systemd: run as a user service, systemd-run launch prefix'
+            'uwsm: uwsm-app launch prefix'
+            'xdg-terminal-exec: terminal for terminal apps'
+            'xdg-utils: the edit action of desktopapplications')
+# gcc and make build the C test provider (make all), which is not installed.
+makedepends=('cargo' 'gcc' 'git' 'make')
+install=relephant.install
+source=("$pkgname::git+file://${startdir%/packaging/arch}")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "$pkgname"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+pkgver() {
+    cd "$pkgname"
+    local version
+    version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+    printf '%s.r%s.g%s' "$version" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+build() {
+    cd "$pkgname"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    CFLAGS+=' -ffat-lto-objects'   # see check()
+    # The server and the provider .so files, as separate cargo runs (see the
+    # Makefile): the providers are loaded from /usr/lib/relephant.
+    make CARGO='cargo --frozen'
+}
+
+check() {
+    cd "$pkgname"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    # The tests link providers/hello-c into a server (builtin-hello-c).
+    # makepkg's `lto` option makes GCC emit LTO bytecode only, which the
+    # Rust link cannot see into (undefined relephant_builtin_hello_c). Fat
+    # LTO objects carry machine code next to the bytecode; without -flto
+    # (lto disabled) GCC ignores the flag.
+    CFLAGS+=' -ffat-lto-objects'
+    # Includes the end-to-end tests: they start their own servers on sockets
+    # in temporary directories.
+    cargo test --frozen --workspace
+}
+
+package() {
+    cd "$pkgname"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    # bin/relephant, include/relephant/provider.h,
+    # lib/relephant/{desktopapplications,runner}.so,
+    # lib/systemd/user/relephant.service
+    make CARGO='cargo --frozen' PREFIX=/usr DESTDIR="$pkgdir" install
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

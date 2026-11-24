@@ -1,0 +1,12 @@
+_hint() {
+    echo ':: To start relephant with your graphical session, run as your user:'
+    echo '     systemctl --user enable --now relephant.service'
+}
+
+post_install() {
+    _hint
+}
+
+post_upgrade() {
+    _hint
+}

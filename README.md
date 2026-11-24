@@ -37,6 +37,7 @@ providers/echo                test provider (Rust): query/state/activate/notify/
 providers/ticker              test provider (Rust): async items, polling subs, spawn, destroy
 providers/hello-c             test provider (plain C, no Rust involved)
 packaging/systemd             the systemd user unit
+packaging/arch                Arch Linux PKGBUILD
 ```
 
 ## Building
@@ -49,6 +50,9 @@ make install PREFIX=/usr   # bin/relephant, lib/relephant/{desktopapplications,r
 ```
 
 With cargo directly: `cargo build --workspace`, `cargo test --workspace`.
+
+Arch Linux: `cd packaging/arch && makepkg -si` packages the committed HEAD
+(the same files as `make install PREFIX=/usr`, plus the license).
 
 ### Built-in providers
 
