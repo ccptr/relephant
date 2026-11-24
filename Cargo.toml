@@ -16,4 +16,8 @@ edition = "2024"
 license = "GPL-3.0-only"
 
 [profile.release]
-lto = "thin"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+# Keep panic = "unwind": elephant-sdk catches provider panics at the FFI
+# boundary, so abort would let one provider take the whole server down.
